@@ -7,172 +7,221 @@
 import SwiftUI
 
 struct PersonView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var person: Person
-    
+
     @State private var selectedTab = 0
     @State private var showAddFlag = false
+    @State private var selectedFlag: Flag?
+    @State private var flagPendingDeletion: Flag?
+    @State private var errorMessage: String?
+
+    private var visibleFlags: [Flag] {
+        (person.flags ?? [])
+            .filter {
+                switch selectedTab {
+                case 0: $0.isGreenFlag
+                case 1: !$0.isGreenFlag
+                default: true
+                }
+            }
+            .sorted { $0.timeStamp > $1.timeStamp }
+    }
 
     var body: some View {
-        NavigationStack {
-            VStack {
+        VStack(spacing: 12) {
+            VStack(spacing: 8) {
                 HStack {
-                    Text("Height: \(person.height, specifier: "%.1f")")
+                    Label(formattedHeight(person.height), systemImage: "ruler")
                     Spacer()
-                    Text("City: \(person.city)")
+                    Label(person.city, systemImage: "mappin.and.ellipse")
                     Spacer()
-                    Text("Age: \(person.age)")
+                    Label("\(person.age)", systemImage: "birthday.cake")
                 }
-                .padding(.horizontal)
-                
-                // Custom Tabs
-                HStack(spacing: 20) {
-                    Button(action: {
-                        selectedTab = 0
-                    }) {
-                        Text("Green flags")
-                            .foregroundColor(selectedTab == 0 ? .white : .black)
-                            .padding()
-                            .background(selectedTab == 0 ? Color.green : Color.gray.opacity(0.2))
-                            .cornerRadius(15)
-                    }
-                    Button(action: {
-                        selectedTab = 1
-                    }) {
-                        Text("Red flags")
-                            .foregroundColor(selectedTab == 1 ? .white : .black)
-                            .padding()
-                            .background(selectedTab == 1 ? Color.red : Color.gray.opacity(0.2))
-                            .cornerRadius(15)
-                    }
-                }
-                .padding([.leading, .trailing])
-                
-                ScrollView {
-                    if selectedTab == 0 {
-                        if let flags = person.flags {
-                            GreenFlagsView(flags: Binding(
-                                get: { flags },
-                                set: { person.flags = $0 }
-                            ))
-                        }
-                    } else {
-                        if let flags = person.flags {
-                            RedFlagsView(flags: Binding(
-                                get: { flags },
-                                set: { person.flags = $0 }
-                            ))
+                Text(relationshipDuration(from: person.startDate))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal)
+
+            Picker("Flag Type", selection: $selectedTab) {
+                Text("Green Flags").tag(0)
+                Text("Red Flags").tag(1)
+                Text("Timeline").tag(2)
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal)
+            .tint(tabTint)
+
+            if visibleFlags.isEmpty {
+                ContentUnavailableView(
+                    emptyStateTitle,
+                    systemImage: selectedTab == 2 ? "clock.arrow.circlepath" : "flag",
+                    description: Text(emptyStateDescription)
+                )
+                .transition(.opacity.combined(with: .scale(scale: 0.98)))
+            } else {
+                List(visibleFlags) { flag in
+                    Button {
+                        selectedFlag = flag
+                    } label: {
+                        if selectedTab == 2 {
+                            TimelineFlagRow(flag: flag)
+                        } else {
+                            FlagRow(flag: flag)
                         }
                     }
+                    .buttonStyle(.plain)
+                    .swipeActions {
+                        Button(role: .destructive) {
+                            flagPendingDeletion = flag
+                        } label: {
+                            Label("Delete", systemImage: "trash")
+                        }
+                    }
                 }
-                
-                Button(action: {
+                .listStyle(.plain)
+                .transition(.opacity)
+            }
+        }
+        .animation(reduceMotion ? nil : .snappy(duration: 0.35), value: selectedTab)
+        .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.82), value: visibleFlags.count)
+        .navigationTitle(person.name)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
                     showAddFlag = true
-                }) {
-                    Text("Add Flag")
-                        .padding()
-                        .background(Color.purple)
-                        .foregroundColor(.white)
-                        .cornerRadius(10)
-                }
-                .sheet(isPresented: $showAddFlag) {
-                    AddFlagView(person: person)
+                } label: {
+                    Label("Add Flag", systemImage: "plus")
                 }
             }
-            .navigationTitle(person.name)
         }
+        .sheet(isPresented: $showAddFlag) {
+            AddFlagView(person: person)
+        }
+        .sheet(item: $selectedFlag) { flag in
+            EditFlagView(flag: flag)
+        }
+        .alert("Delete Flag?", isPresented: Binding(
+            get: { flagPendingDeletion != nil },
+            set: { if !$0 { flagPendingDeletion = nil } }
+        )) {
+            Button("Cancel", role: .cancel) { flagPendingDeletion = nil }
+            Button("Delete", role: .destructive) { deletePendingFlag() }
+        } message: {
+            Text("This cannot be undone.")
+        }
+        .alert("Unable to Delete", isPresented: Binding(
+            get: { errorMessage != nil },
+            set: { if !$0 { errorMessage = nil } }
+        )) {
+            Button("OK", role: .cancel) { errorMessage = nil }
+        } message: {
+            Text(errorMessage ?? "The flag could not be deleted.")
+        }
+    }
+
+    private func deletePendingFlag() {
+        guard let flag = flagPendingDeletion else { return }
+        flagPendingDeletion = nil
+        modelContext.delete(flag)
+        do {
+            try modelContext.save()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private var tabTint: Color {
+        switch selectedTab {
+        case 0: .green
+        case 1: .red
+        default: .purple
+        }
+    }
+
+    private var emptyStateTitle: String {
+        switch selectedTab {
+        case 0: "No Green Flags Yet"
+        case 1: "No Red Flags Yet"
+        default: "Nothing on the Timeline Yet"
+        }
+    }
+
+    private var emptyStateDescription: String {
+        selectedTab == 2
+            ? "Green and red flags will appear here as you add them."
+            : "Tap + to record something you noticed."
     }
 }
 
-struct GreenFlagsView: View {
-    @Environment(\.modelContext) private var modelContext
-    @Binding var flags: [Flag]
-    
+private struct FlagRow: View {
+    let flag: Flag
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ForEach(flags.filter { $0.isGreenFlag }) { flag in
-                HStack {
-                    Image(systemName: "flag.fill")
-                        .foregroundColor(.green)
-                        .frame(width: 30, height: 30)
-                    VStack(alignment: .leading) {
-                        Text(flag.title)
-                            .font(.headline)
-                        Text(flag.detail)
-                            .font(.subheadline)
-                    }
-                    Spacer()
-                    Button(action: {
-                        deleteFlag(flag)
-                    }) {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundColor(.red)
-                            .imageScale(.large)
-                    }
+        HStack(spacing: 12) {
+            Image(systemName: "flag.fill")
+                .foregroundStyle(flag.isGreenFlag ? .green : .red)
+                .frame(width: 28)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(flag.title)
+                    .font(.headline)
+                if !flag.detail.isEmpty {
+                    Text(flag.detail)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                 }
-                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                    Button(role: .destructive) {
-                        deleteFlag(flag)
-                    } label: {
-                        Label("Delete", systemImage: "trash")
-                    }
-                }
+                Text(flag.timeStamp.formatted(date: .abbreviated, time: .shortened))
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
             }
+            Spacer()
+            Image(systemName: "chevron.right")
+                .font(.caption)
+                .foregroundStyle(.tertiary)
         }
-        .padding()
-    }
-    
-    private func deleteFlag(_ flag: Flag) {
-        withAnimation {
-            modelContext.delete(flag)
-            try? modelContext.save() // Save changes to the context
-            flags.removeAll { $0.id == flag.id } // Immediately update the state
-        }
+        .contentShape(Rectangle())
     }
 }
 
-struct RedFlagsView: View {
-    @Environment(\.modelContext) private var modelContext
-    @Binding var flags: [Flag]
-    
+private struct TimelineFlagRow: View {
+    let flag: Flag
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ForEach(flags.filter { !$0.isGreenFlag }) { flag in
+        HStack(alignment: .top, spacing: 14) {
+            VStack(spacing: 0) {
+                Circle()
+                    .fill(flag.isGreenFlag ? Color.green : Color.red)
+                    .frame(width: 13, height: 13)
+                    .overlay(Circle().stroke(.background, lineWidth: 3))
+                Rectangle()
+                    .fill((flag.isGreenFlag ? Color.green : Color.red).opacity(0.25))
+                    .frame(width: 2)
+                    .frame(minHeight: 54)
+            }
+            .padding(.top, 5)
+
+            VStack(alignment: .leading, spacing: 5) {
                 HStack {
-                    Image(systemName: "flag.fill")
-                        .foregroundColor(.red)
-                        .frame(width: 30, height: 30)
-                    VStack(alignment: .leading) {
-                        Text(flag.title)
-                            .font(.headline)
-                        Text(flag.detail)
-                            .font(.subheadline)
-                    }
+                    Label(flag.isGreenFlag ? "Green Flag" : "Red Flag", systemImage: "flag.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(flag.isGreenFlag ? .green : .red)
                     Spacer()
-                    Button(action: {
-                        deleteFlag(flag)
-                    }) {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundColor(.red)
-                            .imageScale(.large)
-                    }
+                    Text(flag.timeStamp.formatted(date: .abbreviated, time: .shortened))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
                 }
-                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                    Button(role: .destructive) {
-                        deleteFlag(flag)
-                    } label: {
-                        Label("Delete", systemImage: "trash")
-                    }
+                Text(flag.title)
+                    .font(.headline)
+                if !flag.detail.isEmpty {
+                    Text(flag.detail)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                 }
             }
         }
-        .padding()
-    }
-    
-    private func deleteFlag(_ flag: Flag) {
-        withAnimation {
-            modelContext.delete(flag)
-            try? modelContext.save() // Save changes to the context
-            flags.removeAll { $0.id == flag.id } // Immediately update the state
-        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 }

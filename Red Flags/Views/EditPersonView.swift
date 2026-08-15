@@ -10,12 +10,14 @@ import SwiftData
 struct EditPersonView: View {
     @Environment(\.dismiss) var dismiss
     @Environment(\.modelContext) private var modelContext
-    @Binding var person: Person
+    var person: Person
     @State private var name: String = ""
-    @State private var age: Double = 0
+    @State private var age = 18
     @State private var city: String = ""
-    @State private var height: Double = 0
+    @State private var heightFeet = 5
+    @State private var heightInches = 8
     @State private var startDate: Date = Date()
+    @State private var errorMessage: String?
 
     var body: some View {
         NavigationStack {
@@ -24,19 +26,18 @@ struct EditPersonView: View {
                     TextField("Name", text: $name)
                     TextField("City", text: $city)
                     DatePicker("Start Date", selection: $startDate, displayedComponents: [.date])
-                    HStack {
-                        Text("Height")
-                        Slider(value: $height, in: 4.0...7.0, step: 0.01) // Adjust the step to 0.01 for finer increments
-                        Text("\(height, specifier: "%.2f")") // Display two decimal places
-                    }
-                    Stepper("Age: \(Int(age))", value: $age, in: 18...80)
+                    Stepper("Height: \(heightFeet)′ \(heightInches)″", value: $heightInches, in: 0...11)
+                    Stepper("Feet: \(heightFeet)", value: $heightFeet, in: 4...7)
+                    Stepper("Age: \(age)", value: $age, in: 18...120)
                 }
             }
             .onAppear {
                 name = person.name
-                age = Double(person.age)
+                age = person.age
                 city = person.city
-                height = person.height
+                let components = heightComponents(from: person.height)
+                heightFeet = components.feet
+                heightInches = components.inches
                 startDate = person.startDate
             }
             .navigationTitle("Edit Person")
@@ -49,20 +50,49 @@ struct EditPersonView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        person.name = name
-                        person.age = Int(age)
-                        person.city = city
-                        person.height = height
-                        person.startDate = startDate
-                        dismiss()
+                        savePerson()
                     }
                     .tint(.purple)
                 }
             }
+            .alert("Unable to Save", isPresented: Binding(
+                get: { errorMessage != nil },
+                set: { if !$0 { errorMessage = nil } }
+            )) {
+                Button("OK", role: .cancel) { errorMessage = nil }
+            } message: {
+                Text(errorMessage ?? "Please check the form and try again.")
+            }
+        }
+    }
+
+    private func savePerson() {
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedCity = city.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedName.isEmpty else {
+            errorMessage = "Enter a name."
+            return
+        }
+        guard !trimmedCity.isEmpty else {
+            errorMessage = "Enter a city."
+            return
+        }
+
+        person.name = trimmedName
+        person.age = age
+        person.city = trimmedCity
+        person.height = decimalFeet(feet: heightFeet, inches: heightInches)
+        person.startDate = startDate
+
+        do {
+            try modelContext.save()
+            dismiss()
+        } catch {
+            errorMessage = "Your changes could not be saved. \(error.localizedDescription)"
         }
     }
 }
 
 #Preview {
-    EditPersonView(person: .constant(Person(id: UUID(), name: "Sample Person", age: 25, city: "Sample City", height: 5.9, startDate: Date(), strikes: 0)))
+    EditPersonView(person: Person(id: UUID(), name: "Sample Person", age: 25, city: "Sample City", height: 5.9, startDate: Date(), strikes: 0))
 }

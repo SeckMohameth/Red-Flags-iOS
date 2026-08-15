@@ -7,6 +7,11 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		DA7E00010000000000000001 /* DateStanding.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA7E00020000000000000002 /* DateStanding.swift */; };
+		DA7E00030000000000000003 /* AppEngagement.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA7E00040000000000000004 /* AppEngagement.swift */; };
+		DA7E00050000000000000005 /* DatingPulseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA7E00060000000000000006 /* DatingPulseView.swift */; };
+		DA7E00070000000000000007 /* ReminderSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA7E00080000000000000008 /* ReminderSettingsView.swift */; };
+		DA7E00090000000000000009 /* AppSupportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA7E00100000000000000010 /* AppSupportView.swift */; };
 		7A9117BF2C03F1F1007330B1 /* AddFlagView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A9117BE2C03F1F1007330B1 /* AddFlagView.swift */; };
 		7A9117C12C03F285007330B1 /* EditPersonView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A9117C02C03F285007330B1 /* EditPersonView.swift */; };
 		7A9117C32C03F292007330B1 /* EditFlagView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A9117C22C03F292007330B1 /* EditFlagView.swift */; };
@@ -23,6 +28,11 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		DA7E00020000000000000002 /* DateStanding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateStanding.swift; sourceTree = "<group>"; };
+		DA7E00040000000000000004 /* AppEngagement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppEngagement.swift; sourceTree = "<group>"; };
+		DA7E00060000000000000006 /* DatingPulseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DatingPulseView.swift; sourceTree = "<group>"; };
+		DA7E00080000000000000008 /* ReminderSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderSettingsView.swift; sourceTree = "<group>"; };
+		DA7E00100000000000000010 /* AppSupportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSupportView.swift; sourceTree = "<group>"; };
 		7A9117BE2C03F1F1007330B1 /* AddFlagView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddFlagView.swift; sourceTree = "<group>"; };
 		7A9117C02C03F285007330B1 /* EditPersonView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditPersonView.swift; sourceTree = "<group>"; };
 		7A9117C22C03F292007330B1 /* EditFlagView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditFlagView.swift; sourceTree = "<group>"; };
@@ -55,6 +65,7 @@
 			children = (
 				7A9569192BDF313A007D5A21 /* Person.swift */,
 				7A95690B2BDE13D7007D5A21 /* Flag.swift */,
+				DA7E00020000000000000002 /* DateStanding.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -67,6 +78,9 @@
 				7A9117BE2C03F1F1007330B1 /* AddFlagView.swift */,
 				7A9117C02C03F285007330B1 /* EditPersonView.swift */,
 				7A9117C22C03F292007330B1 /* EditFlagView.swift */,
+				DA7E00060000000000000006 /* DatingPulseView.swift */,
+				DA7E00080000000000000008 /* ReminderSettingsView.swift */,
+				DA7E00100000000000000010 /* AppSupportView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -94,6 +108,7 @@
 				7A9569092BDE13D7007D5A21 /* ContentView.swift */,
 				7A95691B2BDF400A007D5A21 /* FlagDetailView.swift */,
 				7A95691D2BDF5E7F007D5A21 /* PersonView.swift */,
+				DA7E00040000000000000004 /* AppEngagement.swift */,
 				7A9117BD2C02E457007330B1 /* Views */,
 				7A9117BC2C012462007330B1 /* Models */,
 				7A95690D2BDE13D8007D5A21 /* Assets.xcassets */,
@@ -180,6 +195,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DA7E00010000000000000001 /* DateStanding.swift in Sources */,
+				DA7E00030000000000000003 /* AppEngagement.swift in Sources */,
+				DA7E00050000000000000005 /* DatingPulseView.swift in Sources */,
+				DA7E00070000000000000007 /* ReminderSettingsView.swift in Sources */,
+				DA7E00090000000000000009 /* AppSupportView.swift in Sources */,
 				7A9117C32C03F292007330B1 /* EditFlagView.swift in Sources */,
 				7A95691A2BDF313A007D5A21 /* Person.swift in Sources */,
 				7A95690A2BDE13D7007D5A21 /* ContentView.swift in Sources */,
@@ -322,7 +342,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_ASSET_PATHS = "\"Red Flags/Preview Content\"";
 				DEVELOPMENT_TEAM = RL4P3PDN98;
 				ENABLE_PREVIEWS = YES;
@@ -336,7 +356,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = "mseck.Red-Flags";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -351,7 +371,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_ASSET_PATHS = "\"Red Flags/Preview Content\"";
 				DEVELOPMENT_TEAM = RL4P3PDN98;
 				ENABLE_PREVIEWS = YES;
@@ -365,7 +385,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = "mseck.Red-Flags";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;

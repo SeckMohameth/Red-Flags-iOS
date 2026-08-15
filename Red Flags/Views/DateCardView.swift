@@ -6,39 +6,51 @@
 //
 import SwiftUI
 
-// Helper function to determine the emoji based on green and red flag counts
 func determineEmoji(greenFlags: Int, redFlags: Int) -> String {
-    if redFlags > greenFlags {
-        switch redFlags {
-        case 1:
-            return "🙁"
-        case 2:
-            return "😒"
-        case 3:
-            return "🙄"
-        case 4:
-            return "😡"
-        case 5...:
-            return "🤮"
-        default:
-            return "😐"
-        }
-    } else {
-        switch greenFlags {
-        case 1:
-            return "🙂"
-        case 2:
-            return "😊"
-        case 3:
-            return "🤩"
-        case 4:
-            return "😍"
-        case 5...:
-            return "🥵"
-        default:
-            return "🙂"
-        }
+    guard greenFlags + redFlags > 0 else { return "😐" }
+
+    switch greenFlags - redFlags {
+    case ...(-5): return "🤮"
+    case -4...(-3): return "😡"
+    case -2: return "🙄"
+    case -1: return "🙁"
+    case 0: return "😐"
+    case 1: return "🙂"
+    case 2: return "😊"
+    case 3: return "🤩"
+    case 4: return "😍"
+    default: return "🥰"
     }
+}
+
+func heightComponents(from decimalFeet: Double) -> (feet: Int, inches: Int) {
+    let totalInches = max(Int((decimalFeet * 12).rounded()), 0)
+    return (totalInches / 12, totalInches % 12)
+}
+
+func decimalFeet(feet: Int, inches: Int) -> Double {
+    Double(feet) + Double(inches) / 12
+}
+
+func formattedHeight(_ decimalFeet: Double) -> String {
+    let components = heightComponents(from: decimalFeet)
+    return "\(components.feet)′ \(components.inches)″"
+}
+
+func relationshipDuration(from startDate: Date, relativeTo endDate: Date = Date()) -> String {
+    guard startDate <= endDate else {
+        return "Starts \(startDate.formatted(date: .abbreviated, time: .omitted))"
+    }
+
+    let components = Calendar.current.dateComponents([.year, .month, .day], from: startDate, to: endDate)
+    if let years = components.year, years > 0 {
+        let months = components.month ?? 0
+        return months > 0 ? "\(years)y \(months)mo together" : "\(years)y together"
+    }
+    if let months = components.month, months > 0 {
+        return "\(months)mo together"
+    }
+    return "\(max(components.day ?? 0, 0))d together"
 }
 
 struct DateCardView: View {
@@ -58,8 +70,10 @@ struct DateCardView: View {
                     Text(person.name)
                         .font(.headline)
                         .bold()
-                    Text("Height: \(person.height, specifier: "%.1f")")
+                    Text("Height: \(formattedHeight(person.height))")
                     Text("Age: \(person.age)")
+                    Text(relationshipDuration(from: person.startDate))
+                        .font(.caption)
                        
                     HStack {
                         Group {

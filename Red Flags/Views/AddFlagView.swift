@@ -16,6 +16,7 @@ struct AddFlagView: View {
     @State private var title: String = ""
     @State private var detail: String = ""
     @State private var isGreen: Bool = false
+    @State private var errorMessage: String?
 
     var body: some View {
         NavigationStack {
@@ -28,11 +29,18 @@ struct AddFlagView: View {
                         .frame(height: 100)
                         .border(Color.gray, width: 1)
                     
-                    Toggle("Is Green Flag", isOn: $isGreen)
+                    Picker("Flag Type", selection: $isGreen) {
+                        Text("Red").tag(false)
+                        Text("Green").tag(true)
+                    }
+                    .pickerStyle(.segmented)
                 }
             }
             .navigationTitle("Add Flag")
             .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button(action: saveFlag) {
                         Text("Save")
@@ -41,14 +49,43 @@ struct AddFlagView: View {
                     }
                 }
             }
+            .alert("Unable to Save", isPresented: Binding(
+                get: { errorMessage != nil },
+                set: { if !$0 { errorMessage = nil } }
+            )) {
+                Button("OK", role: .cancel) { errorMessage = nil }
+            } message: {
+                Text(errorMessage ?? "Please check the flag and try again.")
+            }
         }
     }
 
     private func saveFlag() {
-        let newFlag = Flag(title: title, detail: detail, isGreenFlag: isGreen, timeStamp: Date(), person: person)
+        let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedDetail = detail.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedTitle.isEmpty else {
+            errorMessage = "Enter a title for the flag."
+            return
+        }
+
+        let newFlag = Flag(
+            title: trimmedTitle,
+            detail: trimmedDetail,
+            isGreenFlag: isGreen,
+            timeStamp: Date()
+        )
         context.insert(newFlag)
-        person.flags?.append(newFlag)
-        dismiss()
+        var flags = person.flags ?? []
+        flags.append(newFlag)
+        person.flags = flags
+
+        do {
+            try context.save()
+            dismiss()
+        } catch {
+            context.delete(newFlag)
+            errorMessage = "The flag could not be saved. \(error.localizedDescription)"
+        }
     }
 }
 
